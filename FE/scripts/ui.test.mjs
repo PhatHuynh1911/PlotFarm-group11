@@ -10,7 +10,7 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true
 const { createElement: h, act, useState } = await import('react')
 const { createRoot } = await import('react-dom/client')
 const { MemoryRouter } = await import('react-router-dom')
-let server, App, SafeImage, ErrorBoundary, api, ToastProvider, notify, root, RequestImages, RequestImagePicker, CameraPreview
+let server, App, SafeImage, ErrorBoundary, api, ToastProvider, notify, root, RequestImages, RequestImagePicker, CameraPreview, PlotCamera
 const originalFetch = globalThis.fetch
 const unavailable = async () => ({ ok: false, json: async () => ({ success: false, message: 'API unavailable QA' }) })
 before(async () => {
@@ -18,6 +18,7 @@ before(async () => {
   App = (await server.ssrLoadModule('/src/App.jsx')).default
   SafeImage = (await server.ssrLoadModule('/src/components/SafeImage.jsx')).default
   CameraPreview = (await server.ssrLoadModule('/src/components/CameraPreview.jsx')).default
+  PlotCamera = (await server.ssrLoadModule('/src/components/PlotCamera.jsx')).default
   ErrorBoundary = (await server.ssrLoadModule('/src/components/ErrorBoundary.jsx')).default
   api = await server.ssrLoadModule('/src/api.js')
   ;({ ToastProvider, notify } = await server.ssrLoadModule('/src/components/ToastProvider.jsx'))
@@ -30,6 +31,35 @@ afterEach(async () => {
   globalThis.fetch = originalFetch
 })
 after(async () => { await server?.close(); dom.window.close() })
+
+test('saved camera is read-only for viewers and API errors can be retried', async () => {
+  globalThis.fetch = unavailable
+  await render(h(PlotCamera, { plotId: 42 }))
+  assert.match(document.querySelector('[role="alert"]').textContent, /API unavailable QA/)
+  assert.equal(document.querySelector('video'), null)
+  globalThis.fetch = async () => ({ ok: true, json: async () => ({ success: true, data: { luong_truc_tuyen_url: 'https://camera.example/view.mp4' } }) })
+  await act(() => document.querySelector('button').click())
+  assert.ok(document.querySelector('video').src.endsWith('/view.mp4'))
+  assert.equal(document.querySelector('input'), null)
+})
+
+test('camera save failure preserves the edited link and enables retry without claiming success', async () => {
+  globalThis.fetch = async (_url, options = {}) => options.method === 'PUT'
+    ? { ok: false, json: async () => ({ success: false, message: 'Không có quyền lưu camera' }) }
+    : { ok: true, json: async () => ({ success: true, data: null }) }
+  await render(h(PlotCamera, { plotId: 42, editable: true }))
+  const input = document.querySelector('input')
+  await act(() => {
+    Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(input, 'https://camera.example/new.mp4')
+    input.dispatchEvent(new window.Event('input', { bubbles: true }))
+  })
+  await act(() => document.querySelector('form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })))
+  assert.match(document.querySelector('[role="alert"]').textContent, /Không có quyền lưu camera/)
+  assert.equal(input.value, 'https://camera.example/new.mp4')
+  assert.equal(document.querySelector('form button').disabled, false)
+  assert.equal(document.querySelector('video'), null)
+  assert.doesNotMatch(document.body.textContent, /Đã lưu liên kết camera cho ô đất/)
+})
 
 test('invalid or credential-bearing camera links do not create a video request', async () => {
   await render(h(CameraPreview, { url: '' }))
@@ -82,27 +112,30 @@ test('camera reconnects after offline and a corrected URL clears the previous er
   assert.match(document.body.textContent, /Đang kết nối camera/)
 })
 
-test('Farmer checks only the submitted draft camera link and can correct an invalid link', async () => {
+test('Farmer saves camera and reloads the persisted link', async () => {
   auth('nong_dan')
-  globalThis.fetch = async (url) => ({ ok: true, json: async () => ({ success: true,
+  let saved = ''
+  globalThis.fetch = async (url, options = {}) => {
+    if (options.method === 'PUT') saved = JSON.parse(options.body).url
+    return { ok: true, json: async () => ({ success: true,
     data: new URL(url).pathname.endsWith('/rentals/active')
-      ? [{ ma_hop_dong: 42, so_hieu_o: 'QA-CAMERA', trang_thai_canh_tac: 'dang_canh_tac' }] : [],
-  }) })
+      ? [{ ma_hop_dong: 42, so_hieu_o: 'QA-CAMERA', trang_thai_canh_tac: 'dang_canh_tac' }]
+      : new URL(url).pathname.includes('/camera/') ? (saved ? { luong_truc_tuyen_url: saved } : null) : [],
+  }) } }
   await render(h(MemoryRouter, { initialEntries: ['/farmer?tab=cameras'] }, h(App)))
   const input = document.querySelector('input[aria-label="Liên kết camera ô QA-CAMERA"]')
-  const check = [...document.querySelectorAll('button')].find((button) => button.textContent === 'Kiểm tra liên kết')
   const change = async (value) => act(() => {
     Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(input, value)
     input.dispatchEvent(new window.Event('input', { bubbles: true }))
   })
-  await change('bad link')
-  await act(() => check.click())
-  assert.match(document.querySelector('.camera-preview').textContent, /liên kết camera HTTP hoặc HTTPS hợp lệ/)
   await change('https://camera.example/live.mp4')
   assert.equal(document.querySelector('video'), null, 'typing alone must not connect')
-  await act(() => check.click())
+  await act(() => input.closest('form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })))
+  assert.equal(saved, 'https://camera.example/live.mp4')
   assert.ok(document.querySelector('video').src.endsWith('/live.mp4'))
-  assert.match(document.body.textContent, /chưa lưu liên kết hoặc kết nối camera cho khách hàng/)
+  await act(() => root.unmount()); root = null
+  await render(h(MemoryRouter, { initialEntries: ['/farmer?tab=cameras'] }, h(App)))
+  assert.equal(document.querySelector('input[aria-label="Liên kết camera ô QA-CAMERA"]').value, saved)
 })
 function auth(role) {
   const user = { id: 123, name: 'QA Test', email: 'qa@example.invalid', role }

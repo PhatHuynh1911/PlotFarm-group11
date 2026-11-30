@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import PlotCamera from "./PlotCamera.jsx";
 import { useSearchParams } from "react-router-dom";
 import {
   createRental,
@@ -2108,7 +2109,8 @@ function UserPage({ user, token, onLogout }) {
             <div>
               <p className="eyebrow">CAMERA TRỰC TIẾP</p>
               <h2>Quan sát khu vườn theo thời gian thực</h2>
-              <p>Chưa có luồng camera được kết nối. Bạn có thể gửi yêu cầu hỗ trợ tới nông trại hoặc xem ảnh trong nhật ký canh tác.</p>
+              <p>Xem camera của ô đất trong hợp đồng đang hiệu lực. Khi gặp sự cố, bạn có thể gửi yêu cầu hỗ trợ tới nông trại.</p>
+              {rentals.filter((rental) => rental.trang_thai_hop_dong === 'hieu_luc').map((rental) => <article key={rental.ma_hop_dong}><h3>Ô {rental.so_hieu_o}</h3><PlotCamera plotId={rental.ma_o_dat || rental.so_hieu_o} /></article>)}
               <button
                 className="primary-button"
                 onClick={() => selectTab("support")}
@@ -2116,9 +2118,9 @@ function UserPage({ user, token, onLogout }) {
                 Gửi yêu cầu hỗ trợ <span>→</span>
               </button>
             </div>
-            <div className="camera-frame" role="status" aria-label="Camera chưa kết nối">
+            {rentals.filter((rental) => rental.trang_thai_hop_dong === 'hieu_luc').length === 0 && <div className="camera-frame" role="status" aria-label="Camera chưa kết nối">
               <span>Camera chưa kết nối</span>
-            </div>
+            </div>}
           </section>
         )}
         {activeTab === "support" && (

@@ -1,5 +1,9 @@
 # Kiểm tra trước demo PlotFarm
 
+## Kết quả ngày 01/12/2026
+
+141 kiểm tra API SQL Server, 57 test React và build production đạt; lint còn 14 cảnh báo cũ. Camera đã lưu SQL, Farmer sửa theo phân công đã chấp nhận, User đọc theo hợp đồng còn hiệu lực/còn hạn, Admin sửa tại màn ô đất. API yêu cầu đăng nhập, chặn sai quyền và không trả link mô phỏng hoặc thông tin IP/RTSP. Đã test lưu/đọc lại, URL sai, lỗi tải/lưu và thử lại. Cần xác nhận giao diện camera mới trên điện thoại và phát bằng camera thật trước demo. Xem [bàn giao](handover.md).
+
 ## Kết quả ngày 25/11/2026
 
 Mục 4 camera: 55 test React và build đạt; lint còn 14 cảnh báo cũ. Đã kiểm tra tự động URL sai, lỗi media, thử lại, chờ quá lâu, mất mạng/có mạng lại và sửa liên kết nháp Farmer. Chưa kiểm tra camera thật; liên kết vẫn chỉ là bản nháp trên màn Farmer, chưa lưu database hoặc kết nối cho User. Chi tiết trong [bàn giao](handover.md).
