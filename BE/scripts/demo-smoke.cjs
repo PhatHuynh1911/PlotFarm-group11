@@ -161,6 +161,29 @@ async function flowChecks(customer, farmer, admin) {
   const assignment = assignments.data.find((item) => item.ma_hop_dong === id);
   assert.ok(assignment);
   await api(`/rentals/assignments/${assignment.ma_phan_cong}/respond`, farmer, { status: 'da_chap_nhan' }, 'PATCH');
+  await api(`/camera/stream/${plot}`, null, undefined, 'GET', 401);
+  await api(`/camera/stream/${plot}`, outsider, undefined, 'GET', 403);
+  assert.equal((await api(`/camera/stream/${plot}`, customer)).data, null);
+  await api(`/camera/plot/${plot}`, customer, { url: 'https://camera.example/live.mp4' }, 'PUT', 403);
+  const otherFarmer = await createUser('nong_dan');
+  await api(`/camera/plot/${plot}`, otherFarmer, { url: 'https://camera.example/live.mp4' }, 'PUT', 403);
+  for (const url of ['bad', 'ftp://camera.example/live', 'https://name:secret@camera.example/live', `https://camera.example/${'a'.repeat(500)}`]) {
+    await api(`/camera/plot/${plot}`, farmer, { url }, 'PUT', 400);
+  }
+  const cameraUrl = 'https://camera.example/live.mp4';
+  await api(`/camera/plot/${plot}`, farmer, { url: cameraUrl }, 'PUT');
+  assert.equal((await api(`/camera/stream/${plot}`, customer)).data.luong_truc_tuyen_url, cameraUrl);
+  const plotCode = (await pool.request().input('id', sql.Int, plot).query('SELECT so_hieu_o FROM ODat WHERE ma_o_dat=@id')).recordset[0].so_hieu_o;
+  const cameraView = (await api(`/camera/stream/${plotCode}`, customer)).data;
+  assert.equal(cameraView.luong_truc_tuyen_url, cameraUrl);
+  assert.equal(cameraView.dia_chi_ip, undefined);
+  assert.equal(cameraView.duong_dan_rtsp, undefined);
+  await api(`/camera/plot/${plotCode}`, outsider, undefined, 'GET', 403);
+  const cameraRow = await pool.request().input('id', sql.Int, plot).query('SELECT duong_dan_hls_stream FROM CameraODat WHERE ma_o_dat=@id');
+  assert.equal(cameraRow.recordset[0].duong_dan_hls_stream, cameraUrl);
+  await api(`/camera/plot/${plot}`, admin, { url: `${cameraUrl}?updated=1` }, 'PUT');
+  assert.equal((await api(`/camera/stream/${plot}`, farmer)).data.luong_truc_tuyen_url, `${cameraUrl}?updated=1`);
+  console.log('PASS camera: persistence, owner/assigned farmer/admin access, invalid links and private field exclusion');
   await supportChecks(customer, farmer, admin, outsider, id, plot);
   await api('/journals', farmer, { ma_hop_dong: id, tieu_de: tag, noi_dung: 'Disposable QA journal' }, 'POST', 201);
   assert.ok((await api(`/journals/rental/${id}`, customer)).data.length > 0);
@@ -235,6 +258,8 @@ async function flowChecks(customer, farmer, admin) {
   // Canceling an active contract also invalidates its outstanding extension.
   const pending = await api(`/rentals/${id}/gia-han`, customer, { so_ngay_gia_han: 7 });
   await api(`/rentals/${id}/huy`, admin, {});
+  await api(`/camera/stream/${plot}`, customer, undefined, 'GET', 403);
+  await api(`/camera/plot/${plot}`, farmer, { url: cameraUrl }, 'PUT', 403);
   await api(`/rentals/${id}/confirm-payment`, customer, { extension_payment_id: pending.data.extension_payment_id }, 'POST', 409);
   await api(`/admin/payments/extension/${pending.data.extension_payment_id}/approve`, admin, {}, 'PATCH', 409);
   await api(`/rentals/${id}/gia-han`, customer, { so_thang_gia_han: 1 }, 'POST', 409);

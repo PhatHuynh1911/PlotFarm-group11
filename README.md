@@ -20,7 +20,7 @@ PlotFarm là giải pháp công nghệ mang lại trải nghiệm làm nông ngh
 
 -Nhật ký canh tác: Cập nhật thông tin chi tiết về tình trạng cây trồng và các giai đoạn phát triển.
 
--Camera: Màn User chờ kết nối; chưa tích hợp luồng phát trực tiếp cho khách hàng. Farmer có thể kiểm tra/xem trước liên kết nháp, nhận thông báo lỗi, mất mạng hoặc quá thời gian chờ và thử lại. Liên kết chỉ lưu tạm trên màn hình, chưa lưu database.
+-Camera: Farmer lưu liên kết HTTP/HTTPS theo ô được phân công; User xem camera ô đang thuê, Admin sửa camera khi chỉnh ô đất. Liên kết lưu trong SQL Server; trình phát báo lỗi, mất mạng hoặc quá thời gian chờ và có nút thử lại. Chưa xác nhận phát từ camera thật; định dạng video phải được trình duyệt hỗ trợ.
 
 -Yêu cầu dịch vụ: Gửi yêu cầu hỗ trợ tưới nước, bón phân, phòng trừ sâu bệnh hoặc chăm sóc định kỳ cho nhà vườn.
 

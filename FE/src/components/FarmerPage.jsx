@@ -28,7 +28,7 @@ import ImageLightbox from "./ImageLightbox.jsx";
 import FarmWeatherWidget from "./FarmWeatherWidget.jsx";
 import SafeImage from "./SafeImage.jsx";
 import { RequestImages } from "./RequestImages.jsx";
-import CameraPreview from "./CameraPreview.jsx";
+import PlotCamera from "./PlotCamera.jsx";
 
 const requestLabels = {
   cho_tiep_nhan: "Chờ tiếp nhận",
@@ -94,8 +94,6 @@ function FarmerPage({ user, onLogout }) {
   });
   const [editingJournal, setEditingJournal] = useState(null);
   const [journalMessage, setJournalMessage] = useState("");
-  const [cameraUrls, setCameraUrls] = useState({});
-  const [cameraChecks, setCameraChecks] = useState({});
   const [harvestDeliveries, setHarvestDeliveries] = useState([]);
   const [rejectingAssignment, setRejectingAssignment] = useState(null);
   const [rejectionReasonType, setRejectionReasonType] = useState("busy");
@@ -157,7 +155,6 @@ function FarmerPage({ user, onLogout }) {
             specialRequest: rental.yeu_cau_dac_biet,
             startDate: rental.ngay_bat_dau,
             payment: rental.trang_thai_thanh_toan,
-            camera: false,
             rentalId: rental.ma_hop_dong,
           }));
         setPlots(mappedPlots);
@@ -401,11 +398,6 @@ function FarmerPage({ user, onLogout }) {
     }
   };
 
-  const saveCamera = (plotId) => {
-    setCameraChecks((current) => ({ ...current, [plotId]: {
-      url: cameraUrls[plotId] || "", attempt: (current[plotId]?.attempt || 0) + 1,
-    } }));
-  };
 
   const handleReadyToHarvest = async (plot) => {
     try {
@@ -1115,10 +1107,10 @@ function FarmerPage({ user, onLogout }) {
             <div className="panel-heading">
               <div>
                 <p className="eyebrow">THIẾT BỊ ĐƯỢC PHÂN QUYỀN</p>
-                <h2>Liên kết camera ô đất (bản nháp)</h2>
+                <h2>Camera ô đất được phân công</h2>
               </div>
               <span className="result-count">
-                Chỉ giữ tạm; tải lại trang sẽ mất liên kết
+                Liên kết được lưu theo ô đất
               </span>
             </div>
             <div className="camera-settings">
@@ -1129,31 +1121,14 @@ function FarmerPage({ user, onLogout }) {
                       {plot.id} · {plot.crop}
                     </strong>
                     <small>
-                      {plot.camera ? "Thiết bị đã đăng ký" : "Chưa có camera"}
+                      Cấu hình và xem trước camera
                     </small>
                   </div>
-                  <input
-                    aria-label={`Liên kết camera ô ${plot.id}`}
-                    value={cameraUrls[plot.id] || ""}
-                    placeholder="https://camera..."
-                    onChange={(event) =>
-                      setCameraUrls({
-                        ...cameraUrls,
-                        [plot.id]: event.target.value,
-                      })
-                    }
-                  />
-                  <button
-                    className="outline-button"
-                    onClick={() => saveCamera(plot.id)}
-                  >
-                    Kiểm tra liên kết
-                  </button>
-                  {cameraChecks[plot.id] && <CameraPreview key={`${plot.id}:${cameraChecks[plot.id].attempt}`} url={cameraChecks[plot.id].url} />}
+                  <PlotCamera plotId={plot.id} editable />
                 </div>
               ))}
             </div>
-            <p className="camera-help">Kiểm tra chỉ dùng để xem trước trên màn hình này, chưa lưu liên kết hoặc kết nối camera cho khách hàng. Tải lại trang sẽ xóa bản nháp.</p>
+            <p className="camera-help">Dùng nút Lưu camera để cập nhật cho khách hàng đang thuê ô đất.</p>
           </section>
         )}
 

@@ -1,5 +1,12 @@
 # Bàn giao demo PlotFarm — 13/11/2026
 
+## Cập nhật ngày 01/12/2026
+
+- Camera đã lưu vào bảng `CameraODat` hiện có, không cần migration. Farmer sửa liên kết cho ô có hợp đồng hiệu lực và phân công đã chấp nhận; User chỉ đọc camera ô đang thuê còn hạn; Admin quản lý camera trong màn sửa ô đất. Cả hai API đọc và API lưu đều yêu cầu đăng nhập, không trả IP/RTSP nội bộ và không tạo link mô phỏng khi chưa cấu hình.
+- Farmer/User/Admin dùng chung trình phát và thông báo lỗi, timeout, offline/thử lại. Lưu cấu hình không được coi là xác nhận thiết bị online. Định dạng phát phụ thuộc hỗ trợ video của trình duyệt, chưa có bộ chuyển đổi RTSP/HLS.
+- 141 kiểm tra API trên SQL Server đạt; dữ liệu QA đã dọn. 57 test React đạt (lưu/tải lại, đọc không có form sửa, lỗi API/thử lại, lưu thất bại giữ dữ liệu). Build production đạt; lint còn 14 cảnh báo cũ.
+- Đã bổ sung CSS form co giãn cho màn hẹp, chưa xác nhận trực quan camera trên điện thoại trong phiên này. Chưa có URL camera thật nên chưa xác nhận phát thực tế. Các kết quả Chrome ở mục cũ là lịch sử, không phải kiểm tra giao diện camera mới.
+
 ## Cập nhật ngày 25/11/2026
 
 - Mục 4: bản nháp camera Farmer có xem trước, kiểm tra URL HTTP/HTTPS, báo lỗi tải video, mất mạng và quá thời gian chờ 15 giây. Có nút thử lại; khi mạng trở lại sẽ kết nối lại phần xem trước.

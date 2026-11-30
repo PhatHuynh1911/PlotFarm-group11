@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import PlotCamera from './PlotCamera.jsx';
 import { useSearchParams } from "react-router-dom";
 import { getComplaintTagByTitle } from "../data/complaintCategories.js";
 import { apiRequest, changeCurrentPassword, updateCurrentUser } from "../api.js";
@@ -552,6 +553,7 @@ function Plots({ items, editingPlot, setEditingPlot, onSubmit, onCancel, onDelet
   return (
     <div className="admin-two-column">
       <section className="admin-card">
+        {editingPlot && <div key={editingPlot.id}><h3>Camera ô {editingPlot.code}</h3><PlotCamera plotId={editingPlot.id} editable /></div>}
         <div className="panel-heading">
           <div>
             <p className="eyebrow">TÀI SẢN & VỊ TRÍ</p>

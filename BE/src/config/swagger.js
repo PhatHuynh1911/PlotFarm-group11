@@ -472,20 +472,31 @@ const swaggerSpec = {
                     { name: 'plotId', in: 'path', required: true, schema: { type: 'string', example: '1' } }
                 ],
                 responses: {
-                    200: { description: 'Thông tin luồng RTSP / HLS stream và camera ID' }
+                    200: { description: 'Cấu hình camera với luong_truc_tuyen_url, hoặc data=null nếu chưa có. Không trả IP/RTSP nội bộ.' },
+                    401: { description: 'Chưa đăng nhập' },
+                    403: { description: 'Không có hợp đồng/phân công còn hiệu lực cho ô đất' }
                 }
             }
         },
         '/api/camera/plot/{plotId}': {
             get: {
                 tags: ['7. Cameras'],
-                summary: 'Lấy danh sách tất cả camera gắn tại một ô đất',
+                summary: 'Đọc cấu hình camera ô đất (yêu cầu Bearer token và quyền theo hợp đồng/phân công)',
                 parameters: [
                     { name: 'plotId', in: 'path', required: true, schema: { type: 'string', example: '1' } }
                 ],
                 responses: {
-                    200: { description: 'Danh sách camera của ô đất' }
+                    200: { description: 'Một cấu hình camera hoặc data=null' }
                 }
+            },
+            put: {
+                tags: ['7. Cameras'],
+                summary: 'Farmer được phân công hoặc Admin lưu liên kết camera (Bearer token)',
+                parameters: [{ name: 'plotId', in: 'path', required: true, schema: { type: 'string' } }],
+                requestBody: { required: true, content: { 'application/json': { schema: {
+                    type: 'object', required: ['url'], properties: { url: { type: 'string', maxLength: 500, description: 'URL HTTP/HTTPS không chứa thông tin đăng nhập' } }
+                } } } },
+                responses: { 200: { description: 'Đã lưu' }, 400: { description: 'URL không hợp lệ' }, 401: { description: 'Chưa đăng nhập' }, 403: { description: 'Không có quyền sửa camera' } }
             }
         },
 
