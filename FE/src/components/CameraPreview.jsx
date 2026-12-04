@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-function CameraAttempt({ src, timeoutMs, retry }) {
+function CameraAttempt({ src, timeoutMs, retry, editable }) {
   const [phase, setPhase] = useState('loading')
   useEffect(() => {
     if (phase !== 'loading') return
@@ -20,11 +20,13 @@ function CameraAttempt({ src, timeoutMs, retry }) {
           onError={() => setPhase('error')} />
       </>}
     {failed && <button type="button" className="outline-button" onClick={retry}>Thử kết nối lại</button>}
-    {failed && <p className="camera-help">Bạn có thể sửa liên kết phía trên rồi bấm “Kiểm tra liên kết”. Nếu lỗi tiếp diễn, liên hệ người quản lý camera.</p>}
+    {failed && <p className="camera-help">{editable
+      ? 'Bạn có thể sửa liên kết phía trên rồi bấm “Lưu camera”. Nếu lỗi tiếp diễn, liên hệ người quản lý camera.'
+      : 'Nếu thử lại vẫn không xem được, gửi yêu cầu hỗ trợ tới nông trại hoặc liên hệ người quản lý camera.'}</p>}
   </div>
 }
 
-export default function CameraPreview({ url, timeoutMs = 15000 }) {
+export default function CameraPreview({ url, timeoutMs = 15000, editable = false }) {
   const [online, setOnline] = useState(() => navigator.onLine !== false)
   const [attempt, setAttempt] = useState(0)
   useEffect(() => {
@@ -49,5 +51,5 @@ export default function CameraPreview({ url, timeoutMs = 15000 }) {
   }
   const src = parsed.href
   if (!online) return <p className="camera-preview" role="alert">Thiết bị đang mất mạng. Camera sẽ thử kết nối lại khi có mạng.</p>
-  return <CameraAttempt key={`${src}:${attempt}`} src={src} timeoutMs={timeoutMs} retry={() => setAttempt((value) => value + 1)} />
+  return <CameraAttempt key={`${src}:${attempt}`} src={src} timeoutMs={timeoutMs} editable={editable} retry={() => setAttempt((value) => value + 1)} />
 }

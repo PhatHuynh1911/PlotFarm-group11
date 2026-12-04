@@ -85,7 +85,7 @@ function HomePage({ authMode, setAuthMode, onAuthenticated }) {
       onReserve={() => scrollTo('contact')}
     />
     <ContactSection />
-    {authMode && <AuthModal mode={authMode} onClose={() => setAuthMode(null)} onSwitchMode={setAuthMode} onAuthenticated={onAuthenticated} />}
+    {authMode && <AuthModal key={authMode} mode={authMode} onClose={() => setAuthMode(null)} onSwitchMode={setAuthMode} onAuthenticated={onAuthenticated} />}
     <Footer />
   </main>
 }

@@ -30,10 +30,13 @@ const PORT = process.env.PORT || 5000;
 
 // Middlewares
 app.use(cors({
-    origin: true,
-    credentials: true
+    origin: (origin, callback) => {
+        const allowed = (process.env.CORS_ORIGINS || 'http://localhost:5173,http://127.0.0.1:5173').split(',').map((item) => item.trim());
+        callback(null, !origin || allowed.includes(origin));
+    }
 }));
 app.use(express.json());
+app.use((req, res, next) => { res.set('X-Content-Type-Options', 'nosniff'); next(); });
 app.use(express.urlencoded({ extended: true }));
 app.use(morgan('dev'));
 app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
@@ -109,6 +112,10 @@ connectDB().then(() => {
     });
 }).catch((err) => {
     console.error('Không thể kết nối SQL Server:', err);
+    if (process.env.NODE_ENV === 'production') {
+        process.exitCode = 1;
+        return;
+    }
     // Vẫn lắng nghe server để phục vụ Swagger tài liệu
     app.listen(PORT, () => {
         console.log(`⚠️  Server đang chạy ở chế độ dự phòng tại http://localhost:${PORT}`);

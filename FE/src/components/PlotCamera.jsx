@@ -34,7 +34,7 @@ export default function PlotCamera({ plotId, editable = false }) {
         <button className="outline-button" disabled={busy}>{busy ? 'Đang lưu…' : 'Lưu camera'}</button>
       </form>}
       {notice && <p role="status">{notice}</p>}
-      {saved ? <CameraPreview url={saved} /> : !error && <p role="status">Camera chưa kết nối</p>}
+      {saved ? <CameraPreview url={saved} editable={editable} /> : !error && <p role="status">Camera chưa kết nối</p>}
     </>}
     {error && <div role="alert"><p>{error}</p><button className="outline-button" onClick={() => { setLoading(true); setError(''); setReload((value) => value + 1) }}>Tải lại cấu hình</button></div>}
     <p className="camera-help">Liên kết đã lưu không xác nhận camera đang trực tuyến. Khả năng phát phụ thuộc định dạng video trình duyệt hỗ trợ.</p>

@@ -2,6 +2,7 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
 const { sql, getPool } = require('../config/db');
+const { jwtSecret } = require('../config/security');
 
 const publicUser = (user) => ({
     id: user.ma_nguoi_dung,
@@ -13,22 +14,17 @@ const publicUser = (user) => ({
 });
 
 const createToken = (user) => {
-    const secret = process.env.JWT_SECRET || 'plotfarm_jwt_secret_key_2026';
-    try {
-        return jwt.sign(
-            { sub: user.ma_nguoi_dung, role: user.vai_tro },
-            secret,
-            { expiresIn: '8h' }
-        );
-    } catch (e) {
-        return 'mock_token_' + user.ma_nguoi_dung;
-    }
+    return jwt.sign(
+        { sub: user.ma_nguoi_dung, role: user.vai_tro },
+        jwtSecret,
+        { expiresIn: '8h', algorithm: 'HS256' }
+    );
 };
 
 const login = async (req, res) => {
     try {
-        const { email, password } = req.body;
-        if (!email || !password) {
+        const { email, password } = req.body || {};
+        if (typeof email !== 'string' || !email.trim() || email.length > 150 || typeof password !== 'string' || !password || password.length > 200) {
             return res.status(400).json({ success: false, message: 'Vui lòng nhập email và mật khẩu' });
         }
 
@@ -48,6 +44,12 @@ const login = async (req, res) => {
             return res.status(401).json({ success: false, message: 'Email hoặc mật khẩu không đúng' });
         }
 
+        if (!user.mat_khau.startsWith('$2')) {
+            const hash = await bcrypt.hash(password, 10);
+            await pool.request().input('id', sql.Int, user.ma_nguoi_dung)
+                .input('old', sql.VarChar(100), user.mat_khau).input('hash', sql.VarChar(100), hash)
+                .query('UPDATE NguoiDung SET mat_khau=@hash WHERE ma_nguoi_dung=@id AND mat_khau=@old');
+        }
         const token = createToken(user);
         return res.json({
             success: true,
@@ -61,8 +63,8 @@ const login = async (req, res) => {
 
 const register = async (req, res) => {
     try {
-        const { name, email, password, role = 'khach_hang' } = req.body;
-        if (!name || !email || !password || password.length < 6 || !['khach_hang', 'nong_dan'].includes(role)) {
+        const { name, email, password, role = 'khach_hang' } = req.body || {};
+        if (typeof name !== 'string' || !name.trim() || name.length > 100 || typeof email !== 'string' || email.length > 150 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) || typeof password !== 'string' || password.length < 6 || password.length > 72 || !['khach_hang', 'nong_dan'].includes(role)) {
             return res.status(400).json({ success: false, message: 'Họ tên, email và mật khẩu tối thiểu 6 ký tự là bắt buộc' });
         }
 
@@ -96,6 +98,9 @@ const register = async (req, res) => {
 
 // Demo reset flow: production should send this code through email/SMS instead of returning it.
 const forgotPassword = async (req, res) => {
+    if (process.env.NODE_ENV === 'production') {
+        return res.status(503).json({ success: false, message: 'Chức năng gửi mã đặt lại mật khẩu chưa được cấu hình. Vui lòng liên hệ nông trại.' });
+    }
     try {
         const email = String(req.body?.email || '').trim().toLowerCase();
         if (!email) return res.status(400).json({ success: false, message: 'Vui lòng nhập email' });

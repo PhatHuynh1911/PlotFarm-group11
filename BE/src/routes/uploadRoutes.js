@@ -5,7 +5,8 @@ const { uploadImage } = require('../controllers/uploadController');
 const { authenticate } = require('../middleware/authMiddleware');
 const { uploadSupportImage } = require('../middleware/supportUpload');
 
-router.post('/support', authenticate, uploadSupportImage, uploadImage);
+router.use(authenticate);
+router.post('/support', uploadSupportImage, uploadImage);
 
 // Upload ảnh/video đơn
 router.post('/', (req, res, next) => {

@@ -59,3 +59,8 @@
 .live-panel:has(.plot-camera) { grid-template-columns: minmax(0, 1fr); }
 .live-panel .plot-camera p { max-width: none; }
 .live-panel article { min-width: 0; margin-block: 20px; }
+.plot-camera input { min-height: 44px; padding: 10px 12px; border: 1px solid #cbd9cf; border-radius: 5px; font: inherit; font-size: 16px; color: #173525; background: #fff; }
+.plot-camera button { min-height: 44px; }
+.live-panel .plot-camera .camera-preview p,
+.live-panel .plot-camera p.camera-help { max-width: none; color: #526658; }
+.live-panel .plot-camera .camera-preview p[role="alert"] { color: #933b26; }

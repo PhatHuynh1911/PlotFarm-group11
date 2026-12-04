@@ -8,8 +8,10 @@ export default function FarmWeatherWidget({ showYieldModal = true }) {
   const [calcOpen, setCalcOpen] = useState(false);
   const [selectedCropId, setSelectedCropId] = useState('');
   const [selectedArea, setSelectedArea] = useState(24);
-  const [yieldResult, setYieldResult] = useState(null);
-  const [calcLoading, setCalcLoading] = useState(false);
+  const [estimate, setEstimate] = useState({ key: '', data: null, error: '' });
+  const estimateKey = `${selectedCropId}:${selectedArea}`;
+  const yieldResult = estimate.key === estimateKey ? estimate.data : null;
+  const calcLoading = calcOpen && Boolean(selectedCropId) && estimate.key !== estimateKey;
 
   useEffect(() => {
     let isMounted = true;
@@ -39,25 +41,14 @@ export default function FarmWeatherWidget({ showYieldModal = true }) {
     };
   }, []);
 
-  const handleCalculateYield = async (e) => {
-    e?.preventDefault();
-    if (!selectedCropId) return;
-    setCalcLoading(true);
-    try {
-      const res = await getYieldEstimate(selectedCropId, selectedArea);
-      setYieldResult(res);
-    } catch (err) {
-      console.error('Lỗi tính sản lượng:', err);
-    } finally {
-      setCalcLoading(false);
-    }
-  };
-
   useEffect(() => {
-    if (calcOpen && selectedCropId) {
-      handleCalculateYield();
-    }
-  }, [calcOpen, selectedCropId, selectedArea]);
+    if (!calcOpen || !selectedCropId) return;
+    let active = true;
+    getYieldEstimate(selectedCropId, selectedArea)
+      .then((data) => { if (active) setEstimate({ key: estimateKey, data, error: '' }); })
+      .catch((error) => { if (active) setEstimate({ key: estimateKey, data: null, error: error.message }); });
+    return () => { active = false; };
+  }, [calcOpen, selectedCropId, selectedArea, estimateKey]);
 
   if (loading) {
     return (
@@ -319,6 +310,7 @@ export default function FarmWeatherWidget({ showYieldModal = true }) {
               </div>
             </div>
 
+            {estimate.key === estimateKey && estimate.error && <p role="alert">{estimate.error}</p>}
             {calcLoading ? (
               <p style={{ textAlign: 'center', color: '#666' }}>Đang tính toán...</p>
             ) : yieldResult ? (

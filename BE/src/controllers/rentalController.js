@@ -1,12 +1,13 @@
 const { sql, getPool } = require('../config/db');
+const { paymentMode } = require('../config/security');
 const { notifyAdmins, createNotification } = require('./notificationController');
 
 // Hàm hỗ trợ sinh dữ liệu thanh toán VietQR chuẩn Napas247
 const generateVietQR = (soHopDong, amount) => {
-    const bankId = 'MB'; // MBBank - Ngân hàng Quân Đội
-    const bankName = 'MBBank (Ngân hàng TMCP Quân Đội)';
-    const accountNo = '0905123456';
-    const accountName = 'PLOTFARM VIETNAM';
+    const bankId = process.env.PAYMENT_BANK_ID || 'MB';
+    const bankName = process.env.PAYMENT_BANK_NAME || 'MBBank (Ngân hàng TMCP Quân Đội)';
+    const accountNo = process.env.PAYMENT_ACCOUNT_NO || '0905123456';
+    const accountName = process.env.PAYMENT_ACCOUNT_NAME || 'PLOTFARM VIETNAM';
     const addInfo = `PFTHUE ${soHopDong}`;
     const roundedAmount = Math.round(Number(amount) || 0);
     const qrCodeUrl = `https://img.vietqr.io/image/${bankId}-${accountNo}-compact2.png?amount=${roundedAmount}&addInfo=${encodeURIComponent(addInfo)}&accountName=${encodeURIComponent(accountName)}`;
@@ -18,7 +19,8 @@ const generateVietQR = (soHopDong, amount) => {
         account_name: accountName,
         amount: roundedAmount,
         transfer_content: addInfo,
-        qr_code_url: qrCodeUrl
+        qr_code_url: qrCodeUrl,
+        confirmation_mode: paymentMode
     };
 };
 
@@ -711,6 +713,9 @@ const getPaymentInfo = async (req, res) => {
 
 // Xác nhận thanh toán hợp đồng thuê đất
 const confirmPayment = async (req, res) => {
+    if (paymentMode !== 'demo') {
+        return res.status(403).json({ success: false, message: 'Thanh toán cần được quản trị viên đối soát. Khách hàng không thể tự xác nhận thanh toán ở chế độ vận hành.' });
+    }
     const pool = await getPool();
     const transaction = new sql.Transaction(pool);
 

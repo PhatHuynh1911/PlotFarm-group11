@@ -1,9 +1,9 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import "./FarmerPage.css";
 import ProfilePanel from "./ProfilePanel.jsx";
 import AccountMenu from "./AccountMenu.jsx";
-import { notify } from "./ToastProvider.jsx";
+import { notify } from "./toast.js";
 import {
   getActiveRentals,
   getAssignments,
@@ -16,7 +16,6 @@ import {
   deleteJournal,
   updateCultivationStatus,
   readyToHarvest,
-  markHarvestReady,
   getFarmerHarvestDeliveries,
   handoverHarvestDelivery,
   uploadJournalMedia,
@@ -193,7 +192,7 @@ function FarmerPage({ user, onLogout }) {
       .finally(() => setLoading(false));
   }, [token, dataVersion]);
 
-  const refreshRequests = async (showToast = false) => {
+  const refreshRequests = useCallback(async (showToast = false) => {
     setRefreshingRequests(true);
     try {
       const serviceRequests = await getServiceRequests(token);
@@ -205,12 +204,12 @@ function FarmerPage({ user, onLogout }) {
     } finally {
       setRefreshingRequests(false);
     }
-  };
+  }, [token]);
 
   useEffect(() => {
     const interval = window.setInterval(() => refreshRequests(false), 15000);
     return () => window.clearInterval(interval);
-  }, [token]);
+  }, [refreshRequests]);
 
   const respondAssignment = async (assignment, status, reason = "") => {
     try {
@@ -439,7 +438,6 @@ function FarmerPage({ user, onLogout }) {
     }
   };
 
-  const markReadyForHarvest = handleReadyToHarvest;
 
   const handoverHarvest = async (delivery) => {
     try {

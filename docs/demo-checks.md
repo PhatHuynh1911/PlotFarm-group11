@@ -1,5 +1,15 @@
 # Kiểm tra trước demo PlotFarm
 
+## Hoàn thiện code ngày 04/12/2026
+
+Lint FE không lỗi/cảnh báo; 60 test React, 6 test bảo mật BE, 148 kiểm tra API và build đạt. Database mới đã chạy schema → seed → migration, xác minh tài khoản Admin seed/nâng cấp bcrypt, rồi dọn sạch. Test bổ sung bao phủ token bị vô hiệu hóa, upload ẩn danh, dữ liệu đăng nhập sai kiểu, thanh toán manual, reset mật khẩu và chuyển tab không tải lại dữ liệu. Xem [rà soát code](code-review.md) cho giới hạn trước triển khai; không coi kết quả tự động là toàn bộ UI đã được demo lại bằng tay.
+
+## Kết quả ngày 04/12/2026
+
+141 kiểm tra API, 58 test React và build production đạt; lint còn 14 cảnh báo cũ. Camera User/Farmer/Admin đã kiểm tra trong Chrome riêng tại 360/390/768px: không tràn ngang, nút ít nhất 44px, quyền sửa và màu lỗi đúng. Sửa hướng dẫn lỗi theo vai trò và ô URL dễ dùng hơn. Dữ liệu QA đã dọn. Chưa kiểm tra thiết bị điện thoại hoặc camera thật; người dùng xác nhận chưa có URL.
+
+Để lặp lại kiểm tra responsive: chạy `node scripts/demo-smoke.cjs --with-db --ui --ui-harvest` trong BE; giữ terminal đó mở. Trong terminal FE, đặt `QA_EMAIL_PREFIX` bằng tag QA in ra, `QA_PASSWORD` bằng mật khẩu QA, `QA_PLOT_ID` bằng ID ô và `QA_PLOT_CODE` bằng `${tag}A`. Chạy `node scripts/camera-browser-check.cjs`. Có thể đặt `CHROME_PATH` nếu Chrome ở vị trí khác. Script chỉ dùng tài khoản QA trên localhost và lưu ảnh/report trong thư mục tạm; nhập `done` ở terminal BE sau khi kiểm tra để dọn fixture. Không dùng tài khoản hoặc ô đất thật cho bộ kiểm tra này.
+
 ## Kết quả ngày 01/12/2026
 
 141 kiểm tra API SQL Server, 57 test React và build production đạt; lint còn 14 cảnh báo cũ. Camera đã lưu SQL, Farmer sửa theo phân công đã chấp nhận, User đọc theo hợp đồng còn hiệu lực/còn hạn, Admin sửa tại màn ô đất. API yêu cầu đăng nhập, chặn sai quyền và không trả link mô phỏng hoặc thông tin IP/RTSP. Đã test lưu/đọc lại, URL sai, lỗi tải/lưu và thử lại. Cần xác nhận giao diện camera mới trên điện thoại và phát bằng camera thật trước demo. Xem [bàn giao](handover.md).

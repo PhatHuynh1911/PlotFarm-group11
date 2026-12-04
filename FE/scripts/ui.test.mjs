@@ -21,7 +21,8 @@ before(async () => {
   PlotCamera = (await server.ssrLoadModule('/src/components/PlotCamera.jsx')).default
   ErrorBoundary = (await server.ssrLoadModule('/src/components/ErrorBoundary.jsx')).default
   api = await server.ssrLoadModule('/src/api.js')
-  ;({ ToastProvider, notify } = await server.ssrLoadModule('/src/components/ToastProvider.jsx'))
+  ;({ ToastProvider } = await server.ssrLoadModule('/src/components/ToastProvider.jsx'))
+  ;({ notify } = await server.ssrLoadModule('/src/components/toast.js'))
   ;({ RequestImages, RequestImagePicker } = await server.ssrLoadModule('/src/components/RequestImages.jsx'))
 })
 afterEach(async () => {
@@ -76,12 +77,21 @@ test('camera media failure removes the broken player and retry starts a fresh co
   await act(() => first.dispatchEvent(new window.Event('error')))
   assert.equal(document.querySelector('video'), null)
   assert.match(document.querySelector('[role="alert"]').textContent, /Không thể tải camera/)
+  assert.match(document.body.textContent, /gửi yêu cầu hỗ trợ tới nông trại/)
+  assert.doesNotMatch(document.body.textContent, /sửa liên kết phía trên|Kiểm tra liên kết/)
   await act(() => document.querySelector('button').click())
   const second = document.querySelector('video')
   assert.ok(second)
   assert.notEqual(second, first)
   await act(() => second.dispatchEvent(new window.Event('loadeddata')))
   assert.match(document.querySelector('[role="status"]').textContent, /Đã tải được dữ liệu video/)
+})
+
+test('camera editors receive recovery instructions for the actual save button', async () => {
+  await render(h(CameraPreview, { url: 'https://camera.example/live.mp4', editable: true }))
+  await act(() => document.querySelector('video').dispatchEvent(new window.Event('error')))
+  assert.match(document.body.textContent, /sửa liên kết phía trên rồi bấm “Lưu camera”/)
+  assert.doesNotMatch(document.body.textContent, /Kiểm tra liên kết/)
 })
 
 test('camera connection and buffering timeouts show recovery actions', async () => {
@@ -200,7 +210,9 @@ test('signed-out protected route goes to home', async () => {
 
 test('unconnected User camera has an honest status and opens support instead of a fake fullscreen action', async () => {
   auth('khach_hang')
-  globalThis.fetch = async () => ({ ok: true, json: async () => ({ success: true, data: [] }) })
+  let rentalLoads = 0
+  globalThis.fetch = async (url) => { if (String(url).includes('/rentals/user/')) rentalLoads++;
+    return { ok: true, json: async () => ({ success: true, data: [] }) } }
   await render(h(MemoryRouter, { initialEntries: ['/dashboard?tab=live'] }, h(App)))
   assert.match(document.querySelector('.camera-frame').textContent, /Camera chưa kết nối/)
   assert.equal(document.querySelector('.camera-live'), null)
@@ -209,6 +221,7 @@ test('unconnected User camera has an honest status and opens support instead of 
   await act(() => support.click())
   assert.match(document.body.textContent, /Gửi yêu cầu và theo dõi xử lý/)
   assert.equal(document.querySelector('.camera-frame'), null)
+  assert.equal(rentalLoads, 1, 'changing tabs must not reload all user data')
 })
 
 test('Admin network failure shows Vietnamese guidance and preserves navigation', async () => {
@@ -293,6 +306,36 @@ test('invalid JSON response is handled as an API error', async () => {
   globalThis.fetch = async () => ({ ok: true, json: async () => { throw new Error('invalid JSON') } })
   await assert.rejects(api.apiRequest('/plots'), /dữ liệu hợp lệ/)
 })
+test('password reset returns to login even when the parent login mode is unchanged', async () => {
+  const AuthModal = (await server.ssrLoadModule('/src/components/AuthModal.jsx')).default
+  globalThis.fetch = async (url) => ({ ok: true, json: async () => ({ success: true, data: String(url).endsWith('forgot-password') ? { demoCode: '123456' } : {} }) })
+  await render(h(AuthModal, { mode: 'login', onClose() {}, onSwitchMode() {}, onAuthenticated() {} }))
+  await act(() => document.querySelector('.forgot-password-link').click())
+  document.querySelector('input[name="email"]').value = 'qa@example.invalid'
+  await act(() => document.querySelector('form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })))
+  assert.ok(document.querySelector('input[name="code"]'))
+  document.querySelector('input[name="newPassword"]').value = 'QA-password-123!'
+  await act(() => document.querySelector('form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })))
+  assert.ok(document.querySelector('input[name="password"]'))
+  assert.equal(document.querySelector('input[name="code"]'), null)
+  assert.equal(document.querySelector('.auth-demo-code'), null)
+})
+
+test('manual payment UI waits for admin verification and does not show a demo confirmation', async () => {
+  auth('khach_hang')
+  globalThis.fetch = async (url) => {
+    const route = new URL(url).pathname
+    const rental = { ma_hop_dong: 99, so_hieu_o: 'QA-PAY', trang_thai_hop_dong: 'cho_thanh_toan', trang_thai_thanh_toan: 'cho_thanh_toan', tong_tien: 100000 }
+    return { ok: true, json: async () => ({ success: true, data: route.endsWith('/rentals/user/123') ? [rental]
+      : route.endsWith('/payment-info') ? { ...rental, payment_info: { confirmation_mode: 'manual', qr_code_url: 'https://example.invalid/qr.png' } } : [] }) }
+  }
+  await render(h(MemoryRouter, { initialEntries: ['/dashboard'] }, h(App)))
+  await act(() => [...document.querySelectorAll('button')].find((button) => button.textContent.includes('Thanh toán VietQR')).click())
+  assert.match(document.body.textContent, /quản trị viên kiểm tra và xác nhận/)
+  assert.equal(document.querySelector('.booking-submit'), null)
+  assert.doesNotMatch(document.body.textContent, /Xác nhận thanh toán \(demo\)/)
+})
+
 test('toast displays success and failure text', async () => {
   await render(h(ToastProvider, null, h('p', null, 'QA')))
   await act(() => { notify('Đã cập nhật QA'); notify('Không thể cập nhật QA', 'error') })

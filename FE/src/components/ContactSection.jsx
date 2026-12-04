@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { submitContact } from '../api.js'
-import { notify } from './ToastProvider.jsx'
+import { notify } from './toast.js'
 
 const normalizePhone = (value) => value.replace(/[.\s()-]/g, '')
 const validVietnamPhone = (value) => /^(?:\+84|0)(?:3|5|7|8|9)\d{8}$/.test(normalizePhone(value))
