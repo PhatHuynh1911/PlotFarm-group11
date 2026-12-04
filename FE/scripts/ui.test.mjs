@@ -76,12 +76,21 @@ test('camera media failure removes the broken player and retry starts a fresh co
   await act(() => first.dispatchEvent(new window.Event('error')))
   assert.equal(document.querySelector('video'), null)
   assert.match(document.querySelector('[role="alert"]').textContent, /Không thể tải camera/)
+  assert.match(document.body.textContent, /gửi yêu cầu hỗ trợ tới nông trại/)
+  assert.doesNotMatch(document.body.textContent, /sửa liên kết phía trên|Kiểm tra liên kết/)
   await act(() => document.querySelector('button').click())
   const second = document.querySelector('video')
   assert.ok(second)
   assert.notEqual(second, first)
   await act(() => second.dispatchEvent(new window.Event('loadeddata')))
   assert.match(document.querySelector('[role="status"]').textContent, /Đã tải được dữ liệu video/)
+})
+
+test('camera editors receive recovery instructions for the actual save button', async () => {
+  await render(h(CameraPreview, { url: 'https://camera.example/live.mp4', editable: true }))
+  await act(() => document.querySelector('video').dispatchEvent(new window.Event('error')))
+  assert.match(document.body.textContent, /sửa liên kết phía trên rồi bấm “Lưu camera”/)
+  assert.doesNotMatch(document.body.textContent, /Kiểm tra liên kết/)
 })
 
 test('camera connection and buffering timeouts show recovery actions', async () => {

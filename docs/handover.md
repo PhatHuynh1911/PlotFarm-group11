@@ -1,5 +1,13 @@
 # Bàn giao demo PlotFarm — 13/11/2026
 
+## Cập nhật ngày 04/12/2026
+
+- Chạy lại 141 kiểm tra API SQL Server: đăng nhập/phân quyền, thuê/QR/thanh toán mô phỏng, phân công, nhật ký, thu hoạch/giao nhận, hủy, gia hạn và vụ mới đều đạt. Dữ liệu QA của lần chạy đã dọn.
+- Kiểm tra camera trong Chrome headless riêng, dùng tài khoản QA và API thật của local ở 360/390/768 × 844 cho User/Farmer/Admin. Cả 9 tổ hợp không tràn ngang; User không có ô sửa liên kết, Farmer/Admin có form lưu. Đã xem ảnh chụp các màn camera; đây là mô phỏng viewport trong Chrome, không phải thiết bị điện thoại thật.
+- Sửa hướng dẫn khôi phục lỗi camera: Farmer/Admin dùng nút “Lưu camera”, User gửi hỗ trợ; bỏ hướng dẫn nút cũ “Kiểm tra liên kết”. Ô URL dùng cỡ chữ 16px, nút camera cao tối thiểu 44px. Sửa màu lỗi User bị CSS chung ghi đè, kiểm tra màu thực tế trong trình duyệt.
+- 58 test React, build production đạt; lint còn 14 cảnh báo có sẵn. Bộ `FE/scripts/camera-browser-check.cjs` tạo ảnh chụp/report tạm và kiểm tra tràn ngang, quyền sửa trên UI, kích thước nút và màu lỗi.
+- Người dùng xác nhận chưa có URL camera thật. Kiểm tra browser dùng URL local cố ý trả lỗi, không xác nhận phát trực tiếp. Khi có camera, cần kiểm tra định dạng, phát thực tế và kết nối lại trước demo.
+
 ## Cập nhật ngày 01/12/2026
 
 - Camera đã lưu vào bảng `CameraODat` hiện có, không cần migration. Farmer sửa liên kết cho ô có hợp đồng hiệu lực và phân công đã chấp nhận; User chỉ đọc camera ô đang thuê còn hạn; Admin quản lý camera trong màn sửa ô đất. Cả hai API đọc và API lưu đều yêu cầu đăng nhập, không trả IP/RTSP nội bộ và không tạo link mô phỏng khi chưa cấu hình.
