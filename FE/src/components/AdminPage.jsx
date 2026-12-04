@@ -144,7 +144,9 @@ function AdminPage({ user, token, onLogout }) {
     }
   }, [token]);
   useEffect(() => {
-    load();
+    let active = true;
+    Promise.resolve().then(() => { if (active) return load(); });
+    return () => { active = false; };
   }, [load]);
 
   const update = async (path, method, body) => {
@@ -428,116 +430,6 @@ function UserList({ items, onToggleStatus }) {
                     onClick={() => onToggleStatus(item)}
                   >
                     {item.status === "hoat_dong" ? "Khóa tài khoản" : "Mở khóa"}
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </section>
-  );
-}
-
-function UserManagement({ items, onUpdate, onCreate }) {
-  return (
-    <div className="admin-two-column">
-      <section className="admin-card">
-        <p className="eyebrow">THÊM TÀI KHOẢN</p>
-        <h2>Tạo người dùng mới</h2>
-        <form className="admin-form" onSubmit={onCreate}>
-          <label>
-            Họ và tên
-            <input name="name" required />
-          </label>
-          <label>
-            Email
-            <input name="email" type="email" required />
-          </label>
-          <label>
-            Mật khẩu tạm
-            <input name="password" type="password" minLength="6" required />
-          </label>
-          <label>
-            Vai trò
-            <select name="role" defaultValue="khach_hang">
-              {Object.entries(labels.role).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <button className="primary-button">
-            Tạo tài khoản <span>→</span>
-          </button>
-        </form>
-      </section>
-      <Users items={items} onUpdate={onUpdate} />
-    </div>
-  );
-}
-
-function Users({ items, onUpdate }) {
-  return (
-    <section className="admin-card">
-      <div className="panel-heading">
-        <div>
-          <p className="eyebrow">TÀI KHOẢN & PHÂN QUYỀN</p>
-          <h2>Quản lý người dùng</h2>
-        </div>
-        <span className="result-count">{items.length} tài khoản</span>
-      </div>
-      <div className="admin-table-wrap">
-        <table className="admin-table">
-          <thead>
-            <tr>
-              <th>Người dùng</th>
-              <th>Vai trò</th>
-              <th>Ngày tham gia</th>
-              <th>Trạng thái</th>
-              <th />
-            </tr>
-          </thead>
-          <tbody>
-            {items.map((item) => (
-              <tr key={item.id}>
-                <td>
-                  <strong>{item.name}</strong>
-                  <small>{item.email}</small>
-                </td>
-                <td>
-                  <select
-                    value={item.role}
-                    onChange={(e) => onUpdate(item, "role", e.target.value)}
-                  >
-                    {Object.entries(labels.role).map(([value, label]) => (
-                      <option key={value} value={value}>
-                        {label}
-                      </option>
-                    ))}
-                  </select>
-                </td>
-                <td>{date(item.createdAt)}</td>
-                <td>
-                  <span
-                    className={`status-pill ${item.status === "hoat_dong" ? "is-good" : "is-blocked"}`}
-                  >
-                    {labels.userStatus[item.status]}
-                  </span>
-                </td>
-                <td>
-                  <button
-                    className="table-action"
-                    onClick={() =>
-                      onUpdate(
-                        item,
-                        "status",
-                        item.status === "hoat_dong" ? "bi_khoa" : "hoat_dong",
-                      )
-                    }
-                  >
-                    {item.status === "hoat_dong" ? "Khóa" : "Mở khóa"}
                   </button>
                 </td>
               </tr>

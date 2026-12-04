@@ -3,10 +3,11 @@ const router = express.Router();
 const { login, register, forgotPassword, resetPassword, changePassword, getMe, updateMe, getAdminDashboard } = require('../controllers/authController');
 const { authenticate, authorize } = require('../middleware/authMiddleware');
 
-router.post('/login', login);
-router.post('/register', register);
-router.post('/forgot-password', forgotPassword);
-router.post('/reset-password', resetPassword);
+const { createAuthRateLimit } = require('../middleware/authRateLimit');
+router.post('/login', createAuthRateLimit({ limit: 100 }), login);
+router.post('/register', createAuthRateLimit({ limit: 30 }), register);
+router.post('/forgot-password', createAuthRateLimit({ limit: 5 }), forgotPassword);
+router.post('/reset-password', createAuthRateLimit({ limit: 10 }), resetPassword);
 router.patch('/change-password', authenticate, changePassword);
 router.get('/me', authenticate, getMe);
 router.patch('/me', authenticate, updateMe);

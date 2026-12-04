@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { notify } from './ToastProvider.jsx'
+import { useState } from 'react'
+import { notify } from './toast.js'
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api'
 
@@ -11,7 +11,6 @@ function AuthModal({ mode, onClose, onSwitchMode, onAuthenticated }) {
   const [resetEmail, setResetEmail] = useState('')
   const [demoCode, setDemoCode] = useState('')
 
-  useEffect(() => { setView(mode); setError(''); setDemoCode('') }, [mode])
 
   const submit = async (event) => {
     event.preventDefault()
@@ -40,6 +39,8 @@ function AuthModal({ mode, onClose, onSwitchMode, onAuthenticated }) {
         notify('Mã xác nhận đã được tạo. Hãy nhập mã để đặt lại mật khẩu.', 'success')
       } else if (view === 'reset') {
         notify('Đặt lại mật khẩu thành công. Hãy đăng nhập lại.', 'success')
+        setView('login')
+        setDemoCode('')
         onSwitchMode('login')
       } else {
         notify(view === 'login' ? 'Đăng nhập thành công. Đang mở không gian làm việc của bạn.' : 'Tạo tài khoản thành công.', 'success')

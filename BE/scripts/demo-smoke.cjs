@@ -12,7 +12,7 @@ if (!process.argv.includes('--with-db')) {
   console.error('Usage: node scripts/demo-smoke.cjs --with-db [--password-only | --ui [--ui-harvest] [--ui-review]]');
   process.exit(1);
 }
-const base = 'http://127.0.0.1:5000/api';
+const base = process.env.PLOTFARM_API_URL || 'http://127.0.0.1:5000/api';
 const tag = `QA${Date.now()}`;
 const password = `PF-QA-${randomBytes(12).toString('base64url')}!`;
 const nextPassword = `PF-QA-${randomBytes(12).toString('base64url')}!`;
@@ -134,6 +134,15 @@ async function supportChecks(customer, farmer, admin, outsider, rentalId, plotId
   console.log('PASS support attachments: upload validation, ownership, persistence, User/Farmer/Admin views, optional images');
 }
 async function flowChecks(customer, farmer, admin) {
+  await api('/upload', null, {}, 'POST', 401);
+  await api('/upload/video', null, {}, 'POST', 401);
+  await api('/auth/login', null, { email: { invalid: true }, password: 'test' }, 'POST', 400);
+  await api('/auth/register', null, { name: 'QA', email: 'not-an-email', password: 'abcdef' }, 'POST', 400);
+  const blocked = await createUser('khach_hang');
+  await pool.request().input('id', sql.Int, blocked.id).query("UPDATE NguoiDung SET trang_thai='bi_khoa' WHERE ma_nguoi_dung=@id");
+  await api('/auth/me', blocked, undefined, 'GET', 401);
+  await pool.request().input('id', sql.Int, blocked.id).query("UPDATE NguoiDung SET trang_thai='hoat_dong', vai_tro='nong_dan' WHERE ma_nguoi_dung=@id");
+  await api('/auth/me', blocked, undefined, 'GET', 401);
   await api('/admin/dashboard', customer, undefined, 'GET', 403);
   await api('/admin/dashboard', farmer, undefined, 'GET', 403);
   await api('/rentals/active', customer, undefined, 'GET', 403);

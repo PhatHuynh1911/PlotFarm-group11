@@ -1,5 +1,9 @@
 # Kiểm tra trước demo PlotFarm
 
+## Hoàn thiện code ngày 04/12/2026
+
+Lint FE không lỗi/cảnh báo; 60 test React, 6 test bảo mật BE, 148 kiểm tra API và build đạt. Database mới đã chạy schema → seed → migration, xác minh tài khoản Admin seed/nâng cấp bcrypt, rồi dọn sạch. Test bổ sung bao phủ token bị vô hiệu hóa, upload ẩn danh, dữ liệu đăng nhập sai kiểu, thanh toán manual, reset mật khẩu và chuyển tab không tải lại dữ liệu. Xem [rà soát code](code-review.md) cho giới hạn trước triển khai; không coi kết quả tự động là toàn bộ UI đã được demo lại bằng tay.
+
 ## Kết quả ngày 04/12/2026
 
 141 kiểm tra API, 58 test React và build production đạt; lint còn 14 cảnh báo cũ. Camera User/Farmer/Admin đã kiểm tra trong Chrome riêng tại 360/390/768px: không tràn ngang, nút ít nhất 44px, quyền sửa và màu lỗi đúng. Sửa hướng dẫn lỗi theo vai trò và ô URL dễ dùng hơn. Dữ liệu QA đã dọn. Chưa kiểm tra thiết bị điện thoại hoặc camera thật; người dùng xác nhận chưa có URL.

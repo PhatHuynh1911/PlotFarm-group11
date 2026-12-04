@@ -2,6 +2,9 @@ const sql = require('mssql');
 require('dotenv').config();
 
 const serverVal = process.env.DB_SERVER || 'localhost';
+if (process.env.NODE_ENV === 'production' && (!process.env.DB_USER || !process.env.DB_PASSWORD || !process.env.DB_NAME)) {
+    throw new Error('Production requires explicit DB_USER, DB_PASSWORD and DB_NAME.');
+}
 const configuredPort = process.env.DB_PORT ? parseInt(process.env.DB_PORT, 10) : null;
 let dbConfig;
 
@@ -38,6 +41,8 @@ if (configuredPort) {
 }
 
 let pool = null;
+dbConfig.options.encrypt = process.env.DB_ENCRYPT ? process.env.DB_ENCRYPT === 'true' : process.env.NODE_ENV === 'production';
+dbConfig.options.trustServerCertificate = process.env.DB_TRUST_SERVER_CERTIFICATE ? process.env.DB_TRUST_SERVER_CERTIFICATE === 'true' : process.env.NODE_ENV !== 'production';
 
 const getPool = async () => {
     if (!pool || !pool.connected) {
@@ -321,6 +326,7 @@ const connectDB = async () => {
         console.log(`✅ Kết nối SQL Server thành công: [${process.env.DB_NAME || 'PlotFarmDB'}] tại ${serverVal}`);
     } catch (error) {
         console.error('❌ Kết nối SQL Server thất bại:', error.message || error);
+        if (process.env.NODE_ENV === 'production') throw error;
     }
 };
 

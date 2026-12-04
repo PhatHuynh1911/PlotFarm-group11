@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useMemo, useState } from "react";
 import PlotCamera from "./PlotCamera.jsx";
 import { useSearchParams } from "react-router-dom";
 import {
@@ -27,7 +27,7 @@ import {
 } from "../api.js";
 import AccountMenu from "./AccountMenu.jsx";
 import ProfilePanel from "./ProfilePanel.jsx";
-import { notify } from "./ToastProvider.jsx";
+import { notify } from "./toast.js";
 import { COMPLAINT_CATEGORIES, OTHER_COMPLAINT_OPTION } from "../data/complaintCategories.js";
 import { vietnamProvinces } from "../data/vietnamAddress.js";
 import ImageLightbox from "./ImageLightbox.jsx";
@@ -135,6 +135,9 @@ function journalImages(item) {
 
 function UserPage({ user, token, onLogout }) {
   const [searchParams, setSearchParams] = useSearchParams();
+  const openReadyHarvest = useEffectEvent(() => {
+    if (!searchParams.get('tab')) setSearchParams(new URLSearchParams('tab=harvest'));
+  });
   const [rentals, setRentals] = useState([]);
   const [payments, setPayments] = useState([]);
   const [paymentsLoading, setPaymentsLoading] = useState(true);
@@ -278,7 +281,7 @@ function UserPage({ user, token, onLogout }) {
               name: current.name || user.name || "",
               phone: current.phone || user.phone || "",
             }));
-            if (!searchParams.get("tab")) setSearchParams(new URLSearchParams("tab=harvest"));
+            openReadyHarvest();
           }
           const grouped = await Promise.all(
             nextRentals.map((rental) =>
@@ -298,13 +301,12 @@ function UserPage({ user, token, onLogout }) {
       )
       .catch((requestError) => setError(requestError.message))
       .finally(() => setLoading(false));
-  }, [user.id, token]);
+  }, [user.id, user.name, user.phone, token]);
 
   const loadPayments = useCallback(async () => {
-    setPaymentsLoading(true);
-    setPaymentsError("");
     try {
       setPayments(await getUserPayments(token));
+      setPaymentsError("");
     } catch (paymentError) {
       setPaymentsError(paymentError.message || "Không thể tải lịch sử giao dịch");
     } finally {
@@ -313,7 +315,9 @@ function UserPage({ user, token, onLogout }) {
   }, [token]);
 
   useEffect(() => {
-    loadPayments();
+    let active = true;
+    Promise.resolve().then(() => { if (active) return loadPayments(); });
+    return () => { active = false; };
   }, [loadPayments]);
 
   const filteredPlots = useMemo(
@@ -523,7 +527,7 @@ function UserPage({ user, token, onLogout }) {
       setRentals(await getUserRentals(user.id, token));
       try {
         setAvailablePlots(await getAvailablePlots(token));
-      } catch (_) {}
+      } catch {}
       setActivePaymentModal(null);
       setCancelTarget(null);
       showNotice("Đã hủy đơn đặt thuê và giải phóng ô đất thành công.");
@@ -690,10 +694,14 @@ function UserPage({ user, token, onLogout }) {
         </div>
 
         <p className="payment-note" style={{ textAlign: "left", marginBottom: "14px" }}>
-          Mở ứng dụng ngân hàng hoặc ví điện tử bất kỳ, chọn <strong>Quét mã QR</strong> để chuyển tiền. Sau khi thanh toán, bấm xác nhận bên dưới để hệ thống kích hoạt hợp đồng ngay lập tức.
+          {activePaymentModal.payment_info?.confirmation_mode === 'manual'
+            ? 'Thanh toán cần được quản trị viên kiểm tra và xác nhận. Hợp đồng chỉ kích hoạt sau khi đối soát.'
+            : <>Mở ứng dụng ngân hàng hoặc ví điện tử bất kỳ, chọn <strong>Quét mã QR</strong> để chuyển tiền. Sau khi thanh toán, bấm xác nhận bên dưới để hệ thống kích hoạt hợp đồng ngay lập tức.</>}
         </p>
         <p className="payment-demo-note">
-          Môi trường demo: nút xác nhận bên dưới mô phỏng phản hồi từ ngân hàng. Bản production cần nhận callback thanh toán để tự động đối soát.
+          {activePaymentModal.payment_info?.confirmation_mode === 'manual'
+            ? 'Nếu đã chuyển khoản, vui lòng chờ nông trại đối soát hoặc liên hệ hỗ trợ. Không cần tự xác nhận.'
+            : 'Môi trường demo: nút xác nhận bên dưới mô phỏng phản hồi từ ngân hàng. Không dùng để xác minh giao dịch thật.'}
         </p>
 
         {error && <p className="dashboard-error" role="alert">{error}</p>}
@@ -719,14 +727,14 @@ function UserPage({ user, token, onLogout }) {
             >
               Đóng / Để sau
             </button>
-            <button
+            {activePaymentModal.payment_info?.confirmation_mode !== 'manual' && <button
               type="button"
               className="primary-button booking-submit"
               disabled={paymentSubmitting}
               onClick={() => handleConfirmPayment(activePaymentModal.ma_hop_dong || activePaymentModal.id)}
             >
               {paymentSubmitting ? "Đang xử lý..." : "Xác nhận thanh toán (demo) ✓"}
-            </button>
+            </button>}
           </div>
         </div>
       </div>
@@ -2365,7 +2373,7 @@ function UserPage({ user, token, onLogout }) {
             ) : paymentsError ? (
               <div className="payment-history-error" role="alert">
                 <p>{paymentsError}</p>
-                <button type="button" className="outline-button" onClick={loadPayments}>Thử lại</button>
+                <button type="button" className="outline-button" onClick={() => { setPaymentsLoading(true); setPaymentsError(''); loadPayments(); }}>Thử lại</button>
               </div>
             ) : !visiblePayments.length ? (
               <p className="empty-state">Bạn chưa có giao dịch thuê đất hoặc gia hạn nào.</p>

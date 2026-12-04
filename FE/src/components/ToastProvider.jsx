@@ -1,10 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useState } from 'react'
-
-const ToastContext = createContext({ showToast: () => {} })
-
-export const notify = (message, type = 'success') => {
-  window.dispatchEvent(new CustomEvent('plotfarm-toast', { detail: { message, type } }))
-}
+import { useEffect, useState } from 'react'
 
 export function ToastProvider({ children }) {
   const [toasts, setToasts] = useState([])
@@ -21,8 +15,5 @@ export function ToastProvider({ children }) {
     return () => window.removeEventListener('plotfarm-toast', onToast)
   }, [])
 
-  const value = useMemo(() => ({ showToast }), [])
-  return <ToastContext.Provider value={value}>{children}<div className="toast-stack" aria-live="polite">{toasts.map((toast) => <div className={`toast toast-${toast.type}`} key={toast.id}><span>{toast.type === 'error' ? '!' : '✓'}</span>{toast.message}</div>)}</div></ToastContext.Provider>
+  return <>{children}<div className="toast-stack" aria-live="polite">{toasts.map((toast) => <div className={`toast toast-${toast.type}`} key={toast.id}><span>{toast.type === 'error' ? '!' : '✓'}</span>{toast.message}</div>)}</div></>
 }
-
-export const useToast = () => useContext(ToastContext)

@@ -1,8 +1,9 @@
 const jwt = require('jsonwebtoken');
 
-const JWT_SECRET = process.env.JWT_SECRET || 'plotfarm_jwt_secret_key_2026';
+const { jwtSecret } = require('../config/security');
+const { sql, getPool } = require('../config/db');
 
-const authenticate = (req, res, next) => {
+const authenticate = async (req, res, next) => {
   const authorization = req.headers.authorization || '';
 
   if (!authorization.startsWith('Bearer ')) {
@@ -10,10 +11,22 @@ const authenticate = (req, res, next) => {
   }
 
   try {
-    req.user = jwt.verify(authorization.slice(7), JWT_SECRET);
-    return next();
+    req.user = jwt.verify(authorization.slice(7), jwtSecret, { algorithms: ['HS256'] });
+    if (!Number.isInteger(req.user.sub) || req.user.sub <= 0 || !['khach_hang', 'nong_dan', 'quan_tri'].includes(req.user.role)) throw new Error('Invalid claims');
   } catch (error) {
     return res.status(401).json({ success: false, message: 'Phiên đăng nhập không hợp lệ hoặc đã hết hạn' });
+  }
+  try {
+    const pool = await getPool();
+    const result = await pool.request().input('id', sql.Int, req.user.sub)
+      .query('SELECT vai_tro, trang_thai FROM NguoiDung WHERE ma_nguoi_dung=@id');
+    const user = result.recordset[0];
+    if (!user || user.trang_thai !== 'hoat_dong' || user.vai_tro !== req.user.role) {
+      return res.status(401).json({ success: false, message: 'Tài khoản đã thay đổi hoặc bị khóa. Vui lòng đăng nhập lại.' });
+    }
+    return next();
+  } catch {
+    return res.status(503).json({ success: false, message: 'Không thể xác minh tài khoản. Vui lòng thử lại.' });
   }
 };
 

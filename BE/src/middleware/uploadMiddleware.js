@@ -20,13 +20,12 @@ const storage = multer.diskStorage({
 });
 
 const fileFilter = (req, file, cb) => {
-    const allowedImageTypes = /jpeg|jpg|png|webp|gif/;
-    const allowedVideoTypes = /mp4|mov|webm|avi|mkv/;
+    const allowedImageTypes = /^\.(jpeg|jpg|png|webp|gif)$/;
+    const allowedVideoTypes = /^\.(mp4|mov|webm|avi|mkv)$/;
     const ext = path.extname(file.originalname).toLowerCase();
-    const extname = allowedImageTypes.test(ext) || allowedVideoTypes.test(ext);
-    const mimetype = file.mimetype.startsWith('image/') || file.mimetype.startsWith('video/') || allowedImageTypes.test(file.mimetype) || allowedVideoTypes.test(file.mimetype);
-
-    if (extname || mimetype) {
+    const image = allowedImageTypes.test(ext) && ['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(file.mimetype);
+    const video = allowedVideoTypes.test(ext) && ['video/mp4', 'video/quicktime', 'video/webm', 'video/x-msvideo', 'video/x-matroska'].includes(file.mimetype);
+    if (image || video) {
         return cb(null, true);
     }
     cb(new Error('Chỉ chấp nhận tệp hình ảnh hoặc video!'));

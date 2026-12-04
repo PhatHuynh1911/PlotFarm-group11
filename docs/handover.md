@@ -1,5 +1,12 @@
 # Bàn giao demo PlotFarm — 13/11/2026
 
+## Hoàn thiện code ngày 04/12/2026
+
+- Lint FE sạch (không lỗi/cảnh báo); 60 test React và build production đạt. Xóa code không dùng, tách toast, sửa hooks và request ước tính sản lượng cũ; chuyển tab User không tải lại toàn bộ dữ liệu. Sửa reset mật khẩu quay về đăng nhập.
+- 6 test bảo mật BE đạt; 148 kiểm tra API đạt trên database QA được khởi tạo mới từ schema/seed/migration. Đã kiểm tra đăng nhập Admin seed, nâng cấp mật khẩu sang bcrypt và dọn toàn bộ database QA.
+- Bổ sung kiểm tra tài khoản hiện tại cho JWT, chặn token khi tài khoản khóa/xóa/đổi vai trò; bỏ khóa JWT công khai/mock token. Upload chung cần đăng nhập và kiểm tra extension/MIME; thêm throttle xác thực, CORS allowlist và cấu hình production bắt buộc.
+- Production dùng thanh toán manual, không cho khách tự xác nhận; chưa tích hợp ngân hàng. Quên mật khẩu production báo chưa cấu hình dịch vụ gửi mã. Các phần còn lại và phạm vi review nằm trong [rà soát code](code-review.md); lệnh cài đặt/kiểm tra đã cập nhật tại README.
+
 ## Cập nhật ngày 04/12/2026
 
 - Chạy lại 141 kiểm tra API SQL Server: đăng nhập/phân quyền, thuê/QR/thanh toán mô phỏng, phân công, nhật ký, thu hoạch/giao nhận, hủy, gia hạn và vụ mới đều đạt. Dữ liệu QA của lần chạy đã dọn.

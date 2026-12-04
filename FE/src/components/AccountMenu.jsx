@@ -6,12 +6,11 @@ function AccountMenu({ user, roleLabel, onProfile, onLogout, onNotificationNavig
   const [showNotifications, setShowNotifications] = useState(false)
   const [notifications, setNotifications] = useState([])
   const [unreadCount, setUnreadCount] = useState(0)
-  const [loadingNotifications, setLoadingNotifications] = useState(false)
+  const [loadingNotifications, setLoadingNotifications] = useState(true)
   const [notificationError, setNotificationError] = useState('')
   const initials = user.name?.slice(0, 1).toUpperCase() || 'P'
 
   const loadNotifications = async () => {
-    setLoadingNotifications(true)
     try {
       const result = await getNotifications()
       setNotifications(result.data || [])
@@ -25,9 +24,10 @@ function AccountMenu({ user, roleLabel, onProfile, onLogout, onNotificationNavig
   }
 
   useEffect(() => {
-    loadNotifications().catch(() => {})
+    let active = true
+    Promise.resolve().then(() => { if (active) return loadNotifications() })
     const timer = window.setInterval(() => loadNotifications().catch(() => {}), 30000)
-    return () => window.clearInterval(timer)
+    return () => { active = false; window.clearInterval(timer) }
   }, [])
 
   const openNotification = (item) => {
